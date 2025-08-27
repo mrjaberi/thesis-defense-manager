@@ -65,6 +65,8 @@ CREATE TABLE IF NOT EXISTS defense (
    statuse_d TEXT,
    scor1 TEXT,
    scor2 TEXT,
+   cod_teacher1 TEXT,
+   cod_teacher2 TEXT,
    nameteacher TEXT 
 )
 ''')
@@ -83,7 +85,9 @@ info_student = [
 ]
 info_teacher = [
     (110103120, 12, "Cksravi"),
-    (110103121, 23, "Javad")
+    (110103121, 23, "Javad"),
+    (110103122, 22, "haha"),
+    (110103123, 24, "jj")
 ]
 
 # اضافه کردن اطلاعات اولیه به دیتابیس
@@ -319,9 +323,9 @@ if user_type == 'student':
                                 (username,))
                             student = cursor.fetchall()
                             for usernaem, name, nameteacher in student:
-                                cursor.execute('INSERT OR IGNORE INTO defense VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                                cursor.execute('INSERT OR IGNORE INTO defense VALUES (?, ?, ?, ?, ?, ?, ?, ?, ? ,? ,? ,? ,?)',
                                                (today, 'empty', 'empty', name, 'empty', 'empty', usernaem,
-                                                'Under review', nameteacher))
+                                                'Under review', 'empty', 'empty','empty', 'empty', nameteacher))
                                 conn.commit()
                                 break
                         else:
@@ -334,10 +338,10 @@ if user_type == 'student':
 
     # نمایش وضعیت دفاع
     cursor.execute(
-        "SELECT statuse_d , time_defense , referee_internal , referee_foreign FROM defense WHERE student_username=?",
+        "SELECT statuse_d , time_defense , referee_internal , referee_foreign , scor1 ,scor2 FROM defense WHERE student_username=?",
         (username,))
     info_r = cursor.fetchall()
-    for (status, defense, referee1, referee2) in info_r:
+    for (status, defense, referee1, referee2 , scor1 , scor2) in info_r:
         if status in ['Under review', 'approval', 'rejection']:
             q = input("\nDo you want to see status defense (y/n)? ")
             if q.lower() in ['y', 'yes']:
@@ -346,7 +350,7 @@ if user_type == 'student':
                     break
                 elif status == 'approval':
                     print(
-                        f"status : {status} | time defense : {defense} | referee inrtnal : {referee1} | referee foreign : {referee2}")
+                        f"status : {status} | time defense : {defense} | referee inrtnal : {referee1}__scor : {scor1}| referee foreign : {referee2}__scor : {scor2}")
                     break
                 else:
                     print(f"status : {status}")
@@ -355,11 +359,11 @@ if user_type == 'student':
                 break
 
     # فراخوانی تابع سرچ
-    a = input("Do you want to view other people's defense files (y/n)?")
+    a = input("\nDo you want to view other people's defense files (y/n)?")
     if a.lower() in ['y', 'yes']:
         serch()
 
-    # -----------------------
+# -----------------------
 # بخش استاد
 # -----------------------
 if user_type == 'teacher':
@@ -375,142 +379,169 @@ if user_type == 'teacher':
         name_dars = lesson
         name_teacher = teacher
 
-    while True:
-        aske = input("\nTo respond to the request, enter the student's name :").capitalize()
-        aske_code = int(input("enter the student's code :"))
-        a = ''
+    if teacher_requests != []:
+        while True:
+            aske = input("\nTo respond to the request, enter the student's name :").capitalize()
+            aske_code = int(input("enter the student's code :"))
+            a = ''
 
-        cursor.execute('SELECT username , name FROM students ')
-        data = cursor.fetchall()
+            cursor.execute('SELECT username , name FROM students ')
+            data = cursor.fetchall()
 
-        for username, name in data:
-            if aske == name and aske_code == username:
-                a = 'true'
-                break
-
-        if a:
-            break
-        else:
-            print("\nSorry, you entered wrong code or name try again.")
-
-    cursor.execute(
-        "SELECT student_name , teacher , lesson , status FROM requests WHERE student_name=? and student_username=? ",
-        (aske, aske_code))
-    status = cursor.fetchone()
-    name_dars = lesson
-    name_teacher = teacher[2]
-    cursor.execute("SELECT capacity FROM lessons")
-    capacity = cursor.fetchone()[0]
-
-    while True:
-        aske2 = input(
-            f"\nDetermine the status of {student_name}'s request for a {lesson} lesson approval(a) or rejection(r): ")
-
-        if status[3] == 'pending':
-            now = datetime.now()
-            data = now.strftime('%Y-%m-%d')
-            time = now.strftime('%H:%M:%S')
-
-            if aske2 in ['approval', 'a', 'A']:
-                count = 0
-                if count < 5:
-                    cursor.execute(
-                        "UPDATE requests SET status=? , datas_teacher=? , times_teacher=? WHERE student_name=? AND student_username=?",
-                        ('approval', data, time, aske, aske_code))
-                    conn.commit()
-                    print(f"\nYour request has been sent to Professor.")
-                    count += 1
-                    break
-                else:
-                    print("Your capacity for a supervisor is full.")
+            for username, name in data:
+                if aske == name and aske_code == username:
+                    a = 'true'
                     break
 
-            elif aske2 in ['rejection', 'r', 'R']:
-                cursor.execute(
-                    "UPDATE requests SET status=? ,datas_teacher=? , times_teacher=? WHERE student_name=? AND student_username=?",
-                    ('rejection', data, time, aske, aske_code))
-                conn.commit()
-                cursor.execute('UPDATE lessons SET capacity=? WHERE lesson=? AND teacher=?',
-                               (capacity + 1, name_dars, name_teacher))
-                conn.commit()
-                print(f"\nYour request has been sent to Professor.")
+            if a:
                 break
             else:
-                print("\nYou typed it wrong.")
-                continue
-        else:
-            print("\nsory,You responded to the request once.")
-            break
+                print("\nSorry, you entered wrong code or name try again.")
 
+        cursor.execute(
+            "SELECT student_name , teacher , lesson , status FROM requests WHERE student_name=? and student_username=? ",
+            (aske, aske_code))
+        status = cursor.fetchone()
+        name_dars = lesson
+        name_teacher = teacher[2]
+        cursor.execute("SELECT capacity FROM lessons")
+        capacity = cursor.fetchone()[0]
+
+        while True:
+            aske2 = input(
+                f"\nDetermine the status of {student_name}'s request for a {lesson} lesson approval(a) or rejection(r): ")
+
+            if status[3] == 'pending':
+                now = datetime.now()
+                data = now.strftime('%Y-%m-%d')
+                time = now.strftime('%H:%M:%S')
+
+                if aske2 in ['approval', 'a', 'A']:
+                    count = 0
+                    if count < 5:
+                        cursor.execute(
+                            "UPDATE requests SET status=? , datas_teacher=? , times_teacher=? WHERE student_name=? AND student_username=?",
+                            ('approval', data, time, aske, aske_code))
+                        conn.commit()
+                        print(f"\nYour request has been sent to Professor.")
+                        count += 1
+                        break
+                    else:
+                        print("Your capacity for a supervisor is full.")
+                        break
+
+                elif aske2 in ['rejection', 'r', 'R']:
+                    cursor.execute(
+                        "UPDATE requests SET status=? ,datas_teacher=? , times_teacher=? WHERE student_name=? AND student_username=?",
+                        ('rejection', data, time, aske, aske_code))
+                    conn.commit()
+                    cursor.execute('UPDATE lessons SET capacity=? WHERE lesson=? AND teacher=?',
+                                   (capacity + 1, name_dars, name_teacher))
+                    conn.commit()
+                    print(f"\nYour request has been sent to Professor.")
+                    break
+                else:
+                    print("\nYou typed it wrong.")
+                    continue
+            else:
+                print("\nsory,You responded to the request once.")
+                break
+    else:
+        print("You have no requests.")
     # ----------------
     # defense
     q = input("\nDo you want to see request defense (y/n)? ")
+    y = 0
     if q.lower() in ['y', 'yes']:
         cursor.execute(
             "SELECT statuse_d , student_name , student_username , time_requests_d FROM defense WHERE nameteacher=?",
             (user_name,))
         s = cursor.fetchall()
+        if s != []:
+            y = 1
+            for idx, (status, name, usernaem, time) in enumerate(s):
+                print(f"\n{idx + 1}- user student: {usernaem} | name : {name} | time: {time} | status: {status}")
 
-        for idx, (status, name, usernaem, time) in enumerate(s):
-            print(f"{idx + 1}- user student: {usernaem} | name : {name} | time: {time} | status: {status}")
+            while True:
+                username = input('\nEnter student username : ').strip()
+                if username == str(usernaem):
+                    student_folder = Path("info_student") / username
+                    if student_folder.exists():
+                        print(f"file for {username}")
 
-        username = input('Enter student username : ').strip()
-        student_folder = Path("info_student") / username
-        if student_folder.exists():
-            print(f"file for {username}")
+                        for file in student_folder.iterdir():
+                            if file.is_file():
+                                print("-", file.name)
 
-            for file in student_folder.iterdir():
-                if file.is_file():
-                    print("-", file.name)
+                        bibi = ''
+                        while True:
+                            file_to_open = input("Enter file name to open (for exit emter e):").strip()
 
-            file_to_open = input("Enter file name to open:").strip()
+                            if file_to_open.lower() in ['e', 'exit']:
+                                bibi = 1
+                                break
 
-            if file_to_open:
-                file_path = student_folder / file_to_open
+                            elif file_to_open:
+                                file_path = student_folder / file_to_open
 
-                if file_path.exists():
-                    if platform.system() == "Windows":
-                        os.startfile(file_path)
-                    elif platform.system() == "Darwin":
-                        subprocess.run(["open", str(file_path)])
+                                if file_path.exists():
+                                    if platform.system() == "Windows":
+                                        os.startfile(file_path)
+                                        bibi = 1
+                                    elif platform.system() == "Darwin":
+                                        subprocess.run(["open", str(file_path)])
+                                        bibi = 1
+                                    else:
+                                        subprocess.run(["xdg-open", str(file_path)])
+                                        bibi = 1
+                                else:
+                                    print("file not found.")
+                                    continue
+                        if bibi == 1:
+                            break
                     else:
-                        subprocess.run(["xdg-open", str(file_path)])
+                        print("student folder not found.")
+                        break
                 else:
-                    print("file not found.")
+                    print("username is not true try agin.")
+                    continue
         else:
-            print("student folder not found.")
+            print("You have no requests.")
 
-    while True:
-        a = input('Approving(a) or rejecting(r) the defense request:')
+    if y == 1:
+        while True:
+            a = input('Approving(a) or rejecting(r) the defense request:')
 
-        time = datetime.now()
+            time = datetime.now()
 
-        if a.lower() in ['a', 'approving']:
-            count = 0
-            if count < 5:
-                data_defense = input("History of the defense (for exampel 5/8/2025) :")
-                referee_internal = input("Name of the internal referee:")
-                referee_foreign = input("Name of the foreign referee:")
+            if a.lower() in ['a', 'approving']:
+                count = 0
+                if count < 5:
+                    data_defense = input("History of the defense (for exampel 5/8/2025) :")
+                    referee_internal = input("Name of the internal referee:")
+                    cod_teacher1 = input("code of the teacher:")
+                    referee_foreign = input("Name of the foreign referee:")
+                    cod_teacher2 = input("code of the teacher:")
 
+                    cursor.execute(
+                        "UPDATE defense SET  statuse_d=? ,time_teacher=?, time_defense=? ,referee_internal=?, referee_foreign=? , cod_teacher1=? , cod_teacher2=? WHERE student_name=? AND student_username=?",
+                        ('approval', time, data_defense, referee_internal, referee_foreign , cod_teacher1 , cod_teacher2, aske, aske_code))
+                    conn.commit()
+                    print('\nRegistered')
+                    count += 1
+                    break
+
+            elif a.lower() in ['r', 'rejecting']:
                 cursor.execute(
-                    "UPDATE defense SET  statuse_d=? ,time_teacher=?, time_defense=? ,referee_internal=?, referee_foreign=? WHERE student_name=? AND student_username=?",
-                    ('approval', time, data_defense, referee_internal, referee_foreign, aske, aske_code))
+                    "UPDATE defense SET  statuse_d=? ,time_teacher=?, time_defense=? WHERE student_name=? AND student_username=?",
+                    ('rejecting', time, 'vared shvad', aske, aske_code))
                 conn.commit()
                 print('\nRegistered')
-                count += 1
                 break
 
-        elif a.lower() in ['r', 'rejecting']:
-            cursor.execute(
-                "UPDATE defense SET  statuse_d=? ,time_teacher=?, time_defense=? WHERE student_name=? AND student_username=?",
-                ('rejecting', time, 'vared shvad', aske, aske_code))
-            conn.commit()
-            print('\nRegistered')
-            break
-
-        else:
-            print('Incorrect text entered.')
-            continue
+            else:
+                print('Incorrect text entered.')
+                continue
 
     # ------------------
     # serch
@@ -520,10 +551,40 @@ if user_type == 'teacher':
 
     # ---------------------
     # referee
-    cursor.execute("SELECT time_defense FROM defense WHERE student_username=?", (usernaem,))
-    time_d = cursor.fetchall()
-    now = datetime.now()
-    if now > time_d:
-        nomre = ("Please enter the score.")
+    usera_of_teacher = input("Enter the username of the teacher: ")
+    cursor.execute("SELECT time_defense , referee_internal , referee_foreign , student_name , student_username FROM defense WHERE  cod_teacher1=? OR cod_teacher2=?",
+                   (usera_of_teacher,usera_of_teacher))
+    x = cursor.fetchall()
+    for idx , (time_d, referee1, referee2 , s_name ,s_username ) in enumerate(x):
+        print(f"{idx+1}- student name :{s_name} | student username :{s_username}")
+        now = datetime.now()
+        # if now > time_d:
+        if True:
+            while True:
+                nomre = input("Please enter the score (0-20).")
+                username = input("please enter the username student : ")
+                j = ''
+                if int(nomre) in range(0, 21):
+                    cursor.execute('SELECT name FROM teachers WHERE username=?' , (usera_of_teacher,))
+                    a = cursor.fetchall()
+                    if referee1 == a[0][0]:
+                        cursor.execute( "UPDATE defense SET scor1=? WHERE student_username=?", (nomre, username))
+                        conn.commit()
+                        print("Registered")
+                        j = 't'
+                        break
+                    elif referee2 == a[0][0]:
+                        cursor.execute( "UPDATE defense SET scor2=? WHERE student_username=?", (nomre, username))
+                        conn.commit()
+                        print("Registered")
+                        j = 't'
+                        break
+                else:
+                    print("try agin")
+                    continue
+        elif j == 't':
+            break
+        else:
+            break
 
 conn.close()

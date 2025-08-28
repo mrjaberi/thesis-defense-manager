@@ -13,14 +13,16 @@ from select import select
 
 warnings.filterwarnings("ignore", category=DeprecationWarning)
 
-
 # -----------------------
-# اتصال به دیتابیس
+# Connecting to the database
 # -----------------------
 conn = sqlite3.connect('university.db')
 cursor = conn.cursor()
 
-# ایجاد جداول اگر موجود نباشند
+#-----------------------------------
+# Create tables if they do not exist
+
+#Student table
 cursor.execute('''
 CREATE TABLE IF NOT EXISTS students (
     username INTEGER PRIMARY KEY,
@@ -29,6 +31,7 @@ CREATE TABLE IF NOT EXISTS students (
 )
 ''')
 
+#Master's table
 cursor.execute('''
 CREATE TABLE IF NOT EXISTS teachers (
     username INTEGER PRIMARY KEY,
@@ -37,6 +40,7 @@ CREATE TABLE IF NOT EXISTS teachers (
 )
 ''')
 
+#Lesson schedule
 cursor.execute('''
 CREATE TABLE IF NOT EXISTS lessons (
     lesson TEXT,
@@ -45,6 +49,7 @@ CREATE TABLE IF NOT EXISTS lessons (
 )
 ''')
 
+#Request table
 cursor.execute('''
 CREATE TABLE IF NOT EXISTS requests (
     lesson TEXT,
@@ -59,6 +64,7 @@ CREATE TABLE IF NOT EXISTS requests (
 )
 ''')
 
+#Defense table
 cursor.execute('''
 CREATE TABLE IF NOT EXISTS defense (
    time_requests_d TEXT ,
@@ -80,7 +86,7 @@ CREATE TABLE IF NOT EXISTS defense (
 conn.commit()
 
 # -----------------------
-# داده‌های اولیه
+# Initial data
 # -----------------------
 info_student = [
     (403103120, 12, "Ali"),
@@ -96,7 +102,7 @@ info_teacher = [
     (110103123, 24, "jj")
 ]
 
-# اضافه کردن اطلاعات اولیه به دیتابیس
+# Adding basic information to the database
 for u, p, n in info_student:
     cursor.execute('SELECT * FROM students WHERE username = ? AND password = ? AND name = ?', (u, p, n))
     Examination = cursor.fetchall()
@@ -131,7 +137,7 @@ conn.commit()
 
 
 # -----------------------
-# تابع سرچ
+# Search function
 # -----------------------
 def serch():
     '''
@@ -178,6 +184,7 @@ while True:
     cursor.execute('SELECT * FROM teachers WHERE username = ? AND password = ?', (username, password))
     teacher = cursor.fetchall()
 
+    # Creating a folder for people whose users exist
     if student:
         print(f"\n**Welcome {student[0][2]}**")
         a = 'Entered'
@@ -212,11 +219,12 @@ while True:
         break
 
 # -----------------------
-# بخش دانشجو
+# Student section
 # -----------------------
 if user_type == 'student':
     while True:
         selest_sid = input("\nWhich section do you want ( 1=Thesis,  2=Defense, 3=Defense status, 4=Search , 5=Exit) :")
+        #Thesis Application Section
         if selest_sid in ['1', 'Thesis', 'thesis']:
             choice = input("\nDo you want to choose a unit (y/n)? ")
             if choice.lower() in ['y', 'yes']:
@@ -265,8 +273,9 @@ if user_type == 'student':
                                                (capacity - 1, name_dars, name_teacher))
                                 cursor.execute('INSERT INTO requests VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ?)',
                                                (
-                                               name_dars, name_teacher, data, time, 'emty', 'emty', username, user_name,
-                                               'pending'))
+                                                   name_dars, name_teacher, data, time, 'emty', 'emty', username,
+                                                   user_name,
+                                                   'pending'))
                                 conn.commit()
 
                                 print(f"\nYour request has been sent to Professor {name_teacher}.")
@@ -277,8 +286,8 @@ if user_type == 'student':
                         print("Incorrect teacher or lesson name, try again.")
             continue
 
-        # ادامه کد دانشجو...
-        # بخش ارسال دفاع و ذخیره در all_defense
+
+        # Defense and save sending section in all_defense
         elif selest_sid in ['2', 'Defense', 'defense']:
             cursor.execute('SELECT status , datas_teacher FROM requests WHERE student_username=?', (username,))
             status_r = cursor.fetchall()
@@ -296,7 +305,7 @@ if user_type == 'student':
 
                                 print("\nYou are allowed to request a defense.")
                                 print(
-                                    "!!!You must provide two photos for this section, one for defense information and the second for the same information in English!!!")
+                                    "!!!You must provide two photos for this section, one for defense information and the second for the same information in English!!!\n")
 
                                 # دریافت تصویر
                                 image_path_input = input(r"Enter the full path of your defense image: ").strip()
@@ -354,11 +363,16 @@ if user_type == 'student':
                             else:
                                 a = 'f'
                                 break
+
                         if a == 'f':
                             break
+
+                    else:
+                        print("You have already applied.")
+
             continue
-            
-        # نمایش وضعیت دفاع
+
+        # Defense status display
         elif selest_sid in ['3', 'Defense status', 'defense status']:
             cursor.execute(
                 "SELECT statuse_d , time_defense , referee_internal , referee_foreign , scor1 ,scor2 FROM defense WHERE student_username=?",
@@ -382,22 +396,23 @@ if user_type == 'student':
                         break
             continue
 
-        # فراخوانی تابع سرچ
+        # Calling the search function
         elif selest_sid in ['4', 'Search', 'search']:
             a = input("\nDo you want to view other people's defense files (y/n)?")
             if a.lower() in ['y', 'yes']:
                 serch()
             continue
-            
+
         elif selest_sid in ['5', 'Exit', 'exit']:
             break
 
 # -----------------------
-# بخش استاد
+# Master's Department
 # -----------------------
 if user_type == 'teacher':
     while True:
-        select_section = input("\nWhich section do you want ( 1=Thesis,  2=Defense, 3=Search, 4=Referee 5=Exit) :")
+        select_section = input("\nWhich section do you want ( 1=Thesis,  2=Defense, 3=Search, 4=Referee , 5=Exit) :")
+        #View thesis request section
         if select_section in ['1', 'Thesis', 'thesis']:
             cursor.execute(
                 "SELECT lesson, student_name , student_username , datas_student , times_student, status  FROM requests WHERE teacher=?",
@@ -481,6 +496,7 @@ if user_type == 'teacher':
             else:
                 print("You have no requests.")
             continue
+            
         # ----------------
         # defense
         elif select_section in ['2', 'Defense', 'defense']:
@@ -588,6 +604,8 @@ if user_type == 'teacher':
             if a.lower() in ['y', 'yes']:
                 serch()
             continue
+            
+            
         # ---------------------
         # referee
         elif select_section in ['4', 'Referee', 'referee']:

@@ -8,7 +8,6 @@ import platform
 from pathlib import Path
 import shutil
 import warnings
-
 from select import select
 
 warnings.filterwarnings("ignore", category=DeprecationWarning)
@@ -19,10 +18,10 @@ warnings.filterwarnings("ignore", category=DeprecationWarning)
 conn = sqlite3.connect('university.db')
 cursor = conn.cursor()
 
-#-----------------------------------
+# -----------------------------------
 # Create tables if they do not exist
 
-#Student table
+# Student table
 cursor.execute('''
 CREATE TABLE IF NOT EXISTS students (
     username INTEGER PRIMARY KEY,
@@ -31,7 +30,7 @@ CREATE TABLE IF NOT EXISTS students (
 )
 ''')
 
-#Master's table
+# Master's table
 cursor.execute('''
 CREATE TABLE IF NOT EXISTS teachers (
     username INTEGER PRIMARY KEY,
@@ -40,7 +39,7 @@ CREATE TABLE IF NOT EXISTS teachers (
 )
 ''')
 
-#Lesson schedule
+# Lesson schedule
 cursor.execute('''
 CREATE TABLE IF NOT EXISTS lessons (
     lesson TEXT,
@@ -49,7 +48,7 @@ CREATE TABLE IF NOT EXISTS lessons (
 )
 ''')
 
-#Request table
+# Request table
 cursor.execute('''
 CREATE TABLE IF NOT EXISTS requests (
     lesson TEXT,
@@ -64,7 +63,7 @@ CREATE TABLE IF NOT EXISTS requests (
 )
 ''')
 
-#Defense table
+# Defense table
 cursor.execute('''
 CREATE TABLE IF NOT EXISTS defense (
    time_requests_d TEXT ,
@@ -224,7 +223,7 @@ while True:
 if user_type == 'student':
     while True:
         selest_sid = input("\nWhich section do you want ( 1=Thesis,  2=Defense, 3=Defense status, 4=Search , 5=Exit) :")
-        #Thesis Application Section
+        # Thesis Application Section
         if selest_sid in ['1', 'Thesis', 'thesis']:
             choice = input("\nDo you want to choose a unit (y/n)? ")
             if choice.lower() in ['y', 'yes']:
@@ -292,83 +291,89 @@ if user_type == 'student':
             cursor.execute('SELECT status , datas_teacher FROM requests WHERE student_username=?', (username,))
             status_r = cursor.fetchall()
             for status, data2 in status_r:
-                file = ''
-                image = ''
-                if status == 'approval':
-                    cursor.execute('SELECT time_requests_d FROM defense WHERE student_username=?', (username,))
-                    rqu = cursor.fetchall()
-                    if rqu == []:
-                        while True:
-                            Request = input("\nDo you want to apply for a defense (y/n)? ")
-                            if Request.lower() in ['y', 'yes']:
-                                today = datetime.now()
+                now = datetime.now()
+                data2 = datetime.strptime(data2,"%Y-%m-%d")
+                if now > data2 + timedelta(days=90):
+                    file = ''
+                    image = ''
+                    if status == 'approval':
+                        cursor.execute('SELECT time_requests_d FROM defense WHERE student_username=?', (username,))
+                        rqu = cursor.fetchall()
+                        if rqu == []:
+                            while True:
+                                Request = input("\nDo you want to apply for a defense (y/n)? ")
+                                if Request.lower() in ['y', 'yes']:
+                                    today = datetime.now()
 
-                                print("\nYou are allowed to request a defense.")
-                                print(
-                                    "!!!You must provide two photos for this section, one for defense information and the second for the same information in English!!!\n")
+                                    print("\nYou are allowed to request a defense.")
+                                    print(
+                                        "!!!You must provide two photos for this section, one for defense information and the second for the same information in English!!!\n")
 
-                                # دریافت تصویر
-                                image_path_input = input(r"Enter the full path of your defense image: ").strip()
-                                image_path = Path(image_path_input)
-                                if image_path.exists() and image_path.is_file():
-                                    student_folder = Path(r"/home/mohammad/git/fater/info_student") / str(username)
-                                    student_folder.mkdir(parents=True, exist_ok=True)
-                                    destination = student_folder / image_path.name
-                                    shutil.copy(image_path, destination)
-                                    print("image saved")
-                                    image = 'True'
-                                else:
-                                    print("Image does not exist. Please check the path again . try again.")
-                                    continue
-
-                                # دریافت فایل دفاع
-                                file_path_input = input(r"Enter the full path of your defense file: ").strip()
-                                file_path = Path(file_path_input)
-                                if file_path.exists() and file_path.is_file():
-                                    # ذخیره در فولدر دانشجو
-                                    student_folder = Path(r"/home/mohammad/git/fater/info_student") / str(username)
-                                    student_folder.mkdir(parents=True, exist_ok=True)
-                                    destination = student_folder / file_path.name
-                                    shutil.copy(file_path, destination)
-
-                                    # ذخیره در فولدر backup
-                                    backup_folder = Path("all_defense")
-                                    backup_folder.mkdir(parents=True, exist_ok=True)
-                                    dest = backup_folder / file_path.name
-                                    shutil.copy(file_path, dest)
-
-                                    print("file saved")
-                                    file = 'True'
-                                else:
-                                    print("File does not exist. Please check the path again . try again.")
-                                    continue
-
-                                if file == 'True' and image == 'True':
-                                    q = input("\nRequest for a defense hearing(y/n)? ")
-                                    if q.lower() in ['y', 'yes']:
-                                        cursor.execute(
-                                            "SELECT student_username , student_name , teacher FROM requests WHERE student_username=?",
-                                            (username,))
-                                        student = cursor.fetchall()
-                                        for usernaem, name, nameteacher in student:
-                                            cursor.execute(
-                                                'INSERT OR IGNORE INTO defense VALUES (?, ?, ?, ?, ?, ?, ?, ?, ? ,? ,? ,? ,?)',
-                                                (today, 'empty', 'empty', name, 'empty', 'empty', usernaem,
-                                                 'Under review', 'empty', 'empty', 'empty', 'empty', nameteacher))
-                                            conn.commit()
-                                            print("Registered")
-                                            break
+                                    # Get image
+                                    image_path_input = input(r"Enter the full path of your defense image: ").strip()
+                                    image_path = Path(image_path_input)
+                                    if image_path.exists() and image_path.is_file():
+                                        student_folder = Path(r"/home/mohammad/git/fater/info_student") / str(username)
+                                        student_folder.mkdir(parents=True, exist_ok=True)
+                                        destination = student_folder / image_path.name
+                                        shutil.copy(image_path, destination)
+                                        print("image saved")
+                                        image = 'True'
                                     else:
-                                        break
-                            else:
-                                a = 'f'
+                                        print("Image does not exist. Please check the path again . try again.")
+                                        continue
+
+                                    # Download the defense file
+                                    file_path_input = input(r"Enter the full path of your defense file: ").strip()
+                                    file_path = Path(file_path_input)
+                                    if file_path.exists() and file_path.is_file():
+                                        # Save to student folder
+                                        student_folder = Path(r"/home/mohammad/git/fater/info_student") / str(username)
+                                        student_folder.mkdir(parents=True, exist_ok=True)
+                                        destination = student_folder / file_path.name
+                                        shutil.copy(file_path, destination)
+
+                                        # Save to backup folder
+                                        backup_folder = Path("all_defense")
+                                        backup_folder.mkdir(parents=True, exist_ok=True)
+                                        dest = backup_folder / file_path.name
+                                        shutil.copy(file_path, dest)
+
+                                        print("file saved")
+                                        file = 'True'
+                                    else:
+                                        print("File does not exist. Please check the path again . try again.")
+                                        continue
+
+                                    if file == 'True' and image == 'True':
+                                        q = input("\nRequest for a defense hearing(y/n)? ")
+                                        if q.lower() in ['y', 'yes']:
+                                            cursor.execute(
+                                                "SELECT student_username , student_name , teacher FROM requests WHERE student_username=?",
+                                                (username,))
+                                            student = cursor.fetchall()
+                                            for usernaem, name, nameteacher in student:
+                                                cursor.execute(
+                                                    'INSERT OR IGNORE INTO defense VALUES (?, ?, ?, ?, ?, ?, ?, ?, ? ,? ,? ,? ,?)',
+                                                    (today, 'empty', 'empty', name, 'empty', 'empty', usernaem,
+                                                     'Under review', 'empty', 'empty', 'empty', 'empty', nameteacher))
+                                                conn.commit()
+                                                print("Registered")
+                                                break
+                                        else:
+                                            break
+                                else:
+                                    a = 'f'
+                                    break
+
+                            if a == 'f':
                                 break
 
-                        if a == 'f':
-                            break
+                        else:
+                            print("You have already applied.")
 
-                    else:
-                        print("You have already applied.")
+                else:
+                    print("It has not been three months since your request for approval by the professor.")
 
             continue
 
@@ -412,7 +417,7 @@ if user_type == 'student':
 if user_type == 'teacher':
     while True:
         select_section = input("\nWhich section do you want ( 1=Thesis,  2=Defense, 3=Search, 4=Referee , 5=Exit) :")
-        #View thesis request section
+        # View thesis request section
         if select_section in ['1', 'Thesis', 'thesis']:
             cursor.execute(
                 "SELECT lesson, student_name , student_username , datas_student , times_student, status  FROM requests WHERE teacher=?",
@@ -496,7 +501,7 @@ if user_type == 'teacher':
             else:
                 print("You have no requests.")
             continue
-            
+
         # ----------------
         # defense
         elif select_section in ['2', 'Defense', 'defense']:
@@ -604,8 +609,8 @@ if user_type == 'teacher':
             if a.lower() in ['y', 'yes']:
                 serch()
             continue
-            
-            
+
+
         # ---------------------
         # referee
         elif select_section in ['4', 'Referee', 'referee']:
@@ -617,8 +622,7 @@ if user_type == 'teacher':
             for idx, (time_d, referee1, referee2, s_name, s_username) in enumerate(x):
                 print(f"{idx + 1}- student name :{s_name} | student username :{s_username}")
                 now = datetime.now()
-                # if now > time_d:
-                if True:
+                if now > time_d:
                     while True:
                         nomre = input("Please enter the score (0-20).")
                         username = input("please enter the username student : ")
